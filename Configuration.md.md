@@ -12,7 +12,7 @@ title: Configuration
 Matrix dropbox/
 ├── main.py                 # Точка входа, хэндлеры событий, фоновые задачи
 ├── config.py               # Загрузка конфигурации из переменных окружения
-├── dropbox.py              # Управление персональными комнатами (DropRoomManager)
+├── drop_box_rooms.py       # Управление персональными комнатами (DropRoomManager)
 ├── requirements.txt        # Python-зависимости
 ├── Containerfile           # Docker/Podman образ
 ├── container.env           # Переменные окружения (секреты, НЕ в Git)
