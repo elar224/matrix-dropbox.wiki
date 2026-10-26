@@ -1,12 +1,11 @@
 ---
-title: Configuration
+title: configuration
 ---
 # Конфигурация бота Matrix Dropbox
 
-
 ---
 
-##  Структура проекта
+## Структура проекта
 
 ```text
 Matrix dropbox/
@@ -22,3 +21,4 @@ Matrix dropbox/
     ├── folders.json        # Список общих папок
     ├── drop_users.json     # Whitelist пользователей с путями
     └── personal_rooms.json # Реестр привязок комнат (создаётся автоматически)
+```
