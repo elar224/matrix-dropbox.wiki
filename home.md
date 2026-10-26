@@ -3,13 +3,13 @@
 **Matrix Dropbox** — асинхронный бот для Matrix-сервера, который принимает файлы (изображения и документы) от пользователей и распределяет их по папкам на SMB-шарах. Бот поддерживает **два режима работы**:
 
 1. **Общий Dropbox** — комната, куда приглашаются все пользователи. Файлы распределяются по общему списку папок из `folders.json`.
-2. **Личный Dropbox** — персональная комната для каждого пользователя из whitelist (`drop_users.json`). К общему списку папок добавляется пункт **"Личная папка"** (`*`), позволяющий сохранять файлы в свою персональную папку на SMB-шаре.
+2. **Личный Dropbox** — персональная комната для каждого пользователя из whitelist (`drop_users.json`). К общему списку папок добавляется пункт **"Личная папка"** (`*`), позволяющий сохранять файлы в свою персональную папку на smb-шаре.
 
 Каждая личная папка автоматически дополняется подпапкой `MATRIX_DROPBOX`, в которой бот хранит файлы и автоматически удаляет файлы старше 2 недель.
 
 ---
 
-## 🏗 Архитектура
+## Архитектура
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
@@ -41,7 +41,7 @@
 ┌─────────────────────┐   ┌─────────────────────────────────────┐
 │     Redis           │   │   SMB-шары (разные серверы)         │
 │  ─────────────────  │   │  ─────────────────────────────────  │
-│  • FSM (очереди)    │   │  \\srve1.silar.local\technology\... │
+│  • FSM (очереди)    │   │  \\serv1.domain.local\...           │
 │  • Кэш папок        │   │  \\serv2\common\...                 │
 │  • Привязки комнат  │   │                                     │
 │  • sync_token       │   │                                     │
@@ -50,13 +50,13 @@
 
 ---
 
-## 📦 Структура проекта
+## Структура проекта
 
 ```text
 Matrix dropbox/
 ├── main.py                 # Точка входа, хэндлеры событий
 ├── config.py               # Загрузка конфигурации из .env
-├── dropbox.py              # Управление персональными комнатами
+├── drop_room.py              # Управление персональными комнатами
 ├── requirements.txt        # Python-зависимости
 ├── Containerfile           # Docker/Podman образ
 ├── container.env           # Переменные окружения (секреты)
@@ -70,7 +70,7 @@ Matrix dropbox/
 
 ---
 
-## 🚀 Быстрый старт
+## Быстрый старт
 
 ### 1. Подготовка конфигурации
 
@@ -78,26 +78,26 @@ Matrix dropbox/
 
 ```bash
 # Matrix
-MATRIX_URL=https://mtrx.npp-elar.tech
-MATRIX_USER_ID=@mtrx_usr:mtrx.npp-elar.tech
+MATRIX_URL=https://mtrx.domain.local
+MATRIX_USER_ID=@mtrx_usr:mtrx.domain.local
 TOKEN_MATRIX=syt_...
 USER_PASS=
 MATRIX_DEVICE_ID=DEVICE_ID_HERE
 
-ROOM_ID=!tvIbOROpVddsPqtSvm:mtrx.npp-elar.tech
-ROOM_ID_PRIV=!AbpuKscYHSOpXTNYjV:mtrx.npp-elar.tech
+ROOM_ID=!Aaaaaaaaaaaaaaaaaaa:mtrx.domain.local
+ROOM_ID_PRIV=!Bbbbbbbbbbbbbbbbb:mtrx.domain.local
 
 # Админы (через запятую)
-ADMIN_USERS=@m.kuznetcova:mtrx.npp-elar.tech
+ADMIN_USERS=@admin:mtrx.domain.local
 
 # Redis
-DB_HOST=192.168.6.90
-DB_PORT=6379
+DB_HOST=192.168.*.*
+DB_PORT=****
 DB_PASSWORD=your_redis_password
 
 # SMB (общие учётные данные для всех шар)
 SMB_ENABLED=true
-SMB_SERVER_IP=192.168.1.170
+SMB_SERVER_IP=192.168.*.*
 SMB_PORT=445
 SMB_USERNAME=bot_user@yourdomain.local
 SMB_PASSWORD=your_password
@@ -125,19 +125,18 @@ LOG_BACKUP_COUNT=5
 **`config/folders.json`** — список общих папок:
 
 ```json
-{
-  "1": "smb://srve1.silar.local/technology/Отчеты",
-  "2": "smb://srve1.silar.local/technology/Все подряд",
-  "3": "smb://serv2/common/Документы"
-}
+{ "1": "smb://serv1.domain.local//MATRIX_DROPBOX/Отчеты", 
+  "2": "smb://serv1.domain.local//MATRIX_DROPBOX/Все подряд",
+  "3": "smb://serv2/common/MATRIX_DROPBOX/Документы", 
+  "4": "smb://serv2/local_user_folder/MATRIX_DROPBOX",
+  ........ }
 ```
 
 **`config/drop_users.json`** — whitelist пользователей (TSV-формат):
 
 ```text
-@m.kuznetcova:mtrx.npp-elar.tech	smb://srve1.silar.local/technology/Кузнецова
-@e.frolov:mtrx.npp-elar.tech	smb://serv2/common/Для Фролова Е.А
-@nesterov_ia:mtrx.npp-elar.tech	smb://srve1.silar.local/technology/Нестеров И.А
+@user1:mtrx.domian.local	smb://serv1.domain.local/user1
+@user2:mtrx.domian.local	smb://serv2/common/user2/
 ```
 
 > **Важно:** бот автоматически нормализует `smb://` → `smb:/` и добавляет подпапку `MATRIX_DROPBOX` к каждому пути.
@@ -153,10 +152,10 @@ podman run -d \
     --name matrix-dropbox \
     --restart=always \
     --env-file container.env \
-    -v /home/mkuznetcova/matrix-bot/logs:/app/logs:Z \
-    -v /home/mkuznetcova/matrix-bot/config:/app/config:Z \
-    -v /home/mkuznetcova/matrix-bot/data:/app/data:Z \
-    -v /home/mkuznetcova/matrix-bot/tmp:/app/tmp_downloads:Z \
+    -v /home/matrix-bot/logs:/app/logs:Z \
+    -v /home/matrix-bot/config:/app/config:Z \
+    -v /home/matrix-bot/data:/app/data:Z \
+    -v /home/matrix-bot/tmp:/app/tmp_downloads:Z \
     matrix-file-bot:latest
 
 # Просмотр логов
@@ -165,14 +164,14 @@ podman logs -f matrix-dropbox
 
 ---
 
-## 📋 Команды бота
+## :clipboard: Команды бота
 
 Все команды начинаются с `!` (для совместимости с мобильными клиентами Matrix).
 
 ### Команды администратора
 
 | Команда | Описание |
-|---|---|
+|---------|----------|
 | `!list` | Отправить текущий `folders.json` для редактирования |
 | `!drop_users` | Отправить текущий `drop_users.json` для редактирования |
 | `!drop_create @user:domain` | Создать личную комнату для указанного пользователя |
@@ -183,14 +182,14 @@ podman logs -f matrix-dropbox
 ### Команды пользователей
 
 | Команда | Описание |
-|---|---|
+|---------|----------|
 | `!drop` | Получить или создать персональную комнату |
 | `!drop_status` | Показать статус привязки личной комнаты |
 | `!cancel` | Отменить текущую операцию и очистить очередь |
 
 ---
 
-## 📊 Потоки данных
+## Потоки данных
 
 ### Поток 1: Загрузка файла в общей комнате
 
@@ -250,7 +249,7 @@ podman logs -f matrix-dropbox
 
 ---
 
-## 💾 Структура данных в Redis
+## Структура данных в Redis
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
@@ -292,7 +291,7 @@ podman logs -f matrix-dropbox
 
 ---
 
-## 🛡 Защита от ошибок и конфликтов
+## Защита от ошибок и конфликтов
 
 | Проблема | Решение |
 |----------|---------|
@@ -311,7 +310,7 @@ podman logs -f matrix-dropbox
 
 ---
 
-## 🧹 Автоочистка старых файлов
+## Автоочистка старых файлов
 
 Фоновая задача `old_files_cleanup_loop` каждый час проходит по всем пользователям из whitelist и удаляет файлы старше 14 дней **только в личных папках MATRIX_DROPBOX**.
 
@@ -326,7 +325,7 @@ for user_id, drop_user in drop_manager.users.items():
 
 ---
 
-## 🔐 Безопасность
+## Безопасность
 
 ### Комнаты
 
@@ -345,49 +344,49 @@ for user_id, drop_user in drop_manager.users.items():
 - Секреты хранятся в `.env` (исключён из Git через `.gitignore`).
 - Runtime-файлы (`drop_users.json`, `personal_rooms.json`, `folders.json`) монтируются через volume.
 
----
-
-## 📝 Примеры сценариев
+##  Примеры сценариев
 
 ### Сценарий 1: Загрузка в общей комнате
 
 1. Пользователь отправляет `invoice.pdf` в общую комнату Dropbox.
 2. Бот скачивает файл, сохраняет в `/app/tmp_downloads/`.
 3. Бот отвечает меню:
+
    ```
    Получен файл: invoice.pdf
-
+   
    Куда его сохранить? Ответьте цифрой:
    1. Отчеты
    2. Все подряд
    3. Документы
-
+   
    Или отправьте !cancel для отмены.
    ```
 4. Пользователь отправляет `1`.
-5. Бот загружает файл на `\\srve1.silar.local\technology\Отчеты\invoice.pdf`.
-6. Бот подтверждает: `Файл invoice.pdf успешно загружен по адресу srve1.silar.local/technology/Отчеты/invoice.pdf`.
+5. Бот загружает файл на `\\serv1.domain.local\Отчеты\invoice.pdf`.
+6. Бот подтверждает: `Файл invoice.pdf успешно загружен по адресу serv1.domain.local/MATRIX_DROPBOX/Отчеты/invoice.pdf`.
 
 ### Сценарий 2: Загрузка в личной комнате
 
-1. Пользователь `@m.kuznetcova` отправляет `!drop`.
-2. Бот создаёт комнату "Личный Dropbox — Кузнецова" и отправляет приглашение.
+1. Пользователь `@user1` отправляет `!drop`.
+2. Бот создаёт комнату "Личный Dropbox — User1" и отправляет приглашение.
 3. Пользователь принимает приглашение в разделе "Invites".
 4. Пользователь отправляет `photo.jpg` в личную комнату.
 5. Бот отвечает меню:
+
    ```
    Получен файл: photo.jpg
-
+   
    Куда его сохранить? Ответьте цифрой:
    1. Отчеты
    2. Все подряд
    3. Документы
    *. Личная папка (сохранить в ваш персональный Dropbox)
-
+   
    Или отправьте !cancel для отмены.
    ```
 6. Пользователь отправляет `*`.
-7. Бот загружает файл на `\\srve1.silar.local\technology\Кузнецова\MATRIX_DROPBOX\photo.jpg`.
+7. Бот загружает файл на `\\serv1.domain.local\User1\MATRIX_DROPBOX\photo.jpg`.
 
 ### Сценарий 3: Несколько файлов подряд
 
@@ -402,10 +401,10 @@ for user_id, drop_user in drop_manager.users.items():
 
 1. Админ отправляет `!drop_users`.
 2. Бот присылает `drop_users.json`.
-3. Админ добавляет строку: `@new.user:mtrx.npp-elar.tech	smb://srve1.silar.local/technology/Новый`.
+3. Админ добавляет строку: `@new.user:mtrx.domain.local smb://serv1.domain.local/MATRIX_DROPBOX/Новый`.
 4. Отправляет файл обратно боту.
 5. Бот отвечает: "Список пользователей обновлён. Пользователей: 24."
-6. Админ отправляет `!drop_create @new.user:mtrx.npp-elar.tech`.
+6. Админ отправляет `!drop_create @new.user:mtrx.domain.local`.
 7. Бот создаёт комнату "Личный Dropbox — Новый" и отправляет приглашение.
 
 ### Сценарий 5: Отмена операции
@@ -417,38 +416,10 @@ for user_id, drop_user in drop_manager.users.items():
 
 ---
 
-## 🔑 Ключевые особенности реализации
-
-- **Асинхронность**: весь код на `asyncio`, неблокирующие операции с Redis, Matrix, SMB.
-- **Многопользовательность**: очереди независимы для каждого пользователя в каждой комнате.
-- **Персистентность**: sync_token, список папок, привязки комнат и очереди файлов переживают перезапуск.
-- **Отказоустойчивость**: автоматическая очистка orphan-файлов, таймауты SMB, переподключение к серверам.
-- **Безопасность**: непривилегированный пользователь в контейнере, секреты в `.env`, приватные комнаты с контролем прав.
-- **Расширяемость**: списки папок и пользователей динамические, обновляются через чат без перезапуска.
-- **Мобильная совместимость**: команды начинаются с `!` (не перехватываются мобильными клиентами Matrix).
-- **Многосерверность**: поддержка разных SMB-серверов (`srve1.silar.local`, `serv2`) в одном `drop_users.json`.
-- **Автоочистка**: файлы в личных папках автоматически удаляются через 14 дней.
-- **Кэширование**: список папок кэшируется в Redis для быстрого старта.
-
----
-
-## 📈 Дальнейшее развитие
-
-Возможные улучшения для следующих релизов:
-
-- **E2EE-шифрование** комнат (требует `matrix-nio[e2ee]` и хранилище ключей).
-- **Web-интерфейс** для управления `folders.json` и `drop_users.json`.
-- **Уведомления** в личную комнату о новых файлах.
-- **Статистика** использования: сколько файлов загружено, объём данных.
-- **Интеграция с Active Directory** для автоматической синхронизации whitelist.
-- **Квоты** на размер файлов или количество загрузок для пользователей.
-
----
-
-## 📄 Лицензия
+## Лицензия
 
 Проект разработан для внутреннего использования.
 
-## 👥 Контакты
+##  Контакты
 
 Разработчик: mkuznetcova
