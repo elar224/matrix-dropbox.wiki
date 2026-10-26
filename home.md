@@ -164,7 +164,7 @@ podman logs -f matrix-dropbox
 
 ---
 
-## :clipboard: Команды бота
+## Команды бота
 
 Все команды начинаются с `!` (для совместимости с мобильными клиентами Matrix).
 
@@ -344,7 +344,7 @@ for user_id, drop_user in drop_manager.users.items():
 - Секреты хранятся в `.env` (исключён из Git через `.gitignore`).
 - Runtime-файлы (`drop_users.json`, `personal_rooms.json`, `folders.json`) монтируются через volume.
 
-##  Примеры сценариев
+## Примеры сценариев
 
 ### Сценарий 1: Загрузка в общей комнате
 
@@ -420,6 +420,6 @@ for user_id, drop_user in drop_manager.users.items():
 
 Проект разработан для внутреннего использования.
 
-##  Контакты
+## Контакты
 
 Разработчик: mkuznetcova
